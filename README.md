@@ -67,3 +67,7 @@ documented by [flirone-v4l2](https://github.com/fnoop/flirone-v4l2) (GPL-2.0). T
 
 Written with [Claude Code](https://claude.com/claude-code). Not affiliated with or endorsed by FLIR or Teledyne.
 FLIR and FLIR ONE are trademarks of their owners.
+
+## Licence
+
+[MIT](LICENSE)
