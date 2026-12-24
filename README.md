@@ -43,6 +43,13 @@ small program with nothing to install: download `ThermalView.exe` from
 
 A camera that is switched off still shows up in Windows but sends no picture.
 
+### Use it as a webcam
+
+Press **Use as webcam**, then choose **OBS Virtual Camera** in the other program. It shows the same picture as the window,
+including your palette and spots; turn the OSD off for a plain picture. This feeds the virtual camera that comes with
+[OBS Studio](https://obsproject.com/), so OBS must be installed, but it does not need to be open. Keep Thermal View running.
+Programs that only accept newer-style Windows cameras, such as the Windows Camera app, may not list it.
+
 To build it, run `windows\build.cmd`. It uses the C# compiler that comes with Windows and writes `windows\out\ThermalView.exe`.
 
 ## Compatibility

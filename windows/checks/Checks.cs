@@ -1,4 +1,4 @@
-// Usage: Checks.exe camera (reports on the connected camera), or
+// Usage: Checks.exe camera (reports on the connected camera), Checks.exe webcam <png> (saves what the virtual webcam shows), or
 //        Checks.exe <folder with vectors written by the Java checks> <folder for pictures>
 using System;
 using System.Collections.Generic;
@@ -30,6 +30,7 @@ namespace ThermalView
                 Thread.Sleep(12000);
                 Console.WriteLine(n + " frames\n" + c.Report()); c.Dispose(); return 0;
             }
+            if (a.Length == 2 && a[0] == "webcam") return WebcamReader.Run(a[1], 3000);
             string v = a[0], o = a[1];
             byte[] frame = File.ReadAllBytes(Path.Combine(v, "frame.bin"));
             int[] raw = Ints(Path.Combine(v, "raw.bin"));
@@ -66,6 +67,15 @@ namespace ThermalView
             }
             Ok(cases > 0 && agreed == cases, "alignment matches Android in " + agreed + " of " + cases + " scenes");
 
+            {
+                int[] rgb = { 0xFFFFFF, 0x000000, 0xFF0000, 0x0000FF }, want = { 235, 128, 128, 16, 128, 128, 82, 90, 240, 41, 240, 110 }; bool ok = true;
+                for (int i = 0; i < 4; i++)
+                {
+                    byte[] px = new byte[16]; for (int j = 0; j < 16; j++) px[j] = (byte)(rgb[i] >> 8 * (j % 4));
+                    byte[] n = Webcam.ToNv12(px, 2, 2); ok &= n[0] == want[3 * i] && n[3] == want[3 * i] && n[4] == want[3 * i + 1] && n[5] == want[3 * i + 2];
+                }
+                Ok(ok, "webcam colours follow BT.601");
+            }
             // The real window, driven by demo frames with a made-up ordinary-camera photo. Settings are neither read nor saved.
             Application.EnableVisualStyles();
             using (MainForm f = new MainForm(false))

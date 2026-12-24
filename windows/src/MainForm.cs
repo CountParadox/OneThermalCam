@@ -78,7 +78,7 @@ namespace ThermalView
         readonly Settings settings;
         readonly ThermalPicture view = new ThermalPicture { Dock = DockStyle.Fill };
         readonly ListBox paletteList = new ListBox();
-        readonly Button photo, video, freeze, lockRange, detailButton, autoButton, osd, driverButton;
+        readonly Button photo, video, freeze, lockRange, detailButton, autoButton, osd, webcamButton, driverButton;
         readonly TrackBar slider = new TrackBar { Minimum = -100, Maximum = 100, TickStyle = TickStyle.None, AutoSize = false };
         readonly Label status = new Label(), message = new Label();
         readonly System.Windows.Forms.Timer messageTimer = new System.Windows.Forms.Timer { Interval = 4000 };
@@ -87,6 +87,7 @@ namespace ThermalView
         Thread demo;
         volatile bool demoOn;
         AviWriter recording;
+        Webcam webcam;
         int pending, fpsCount;
         bool settingSlider;
         DateTime fpsStart = DateTime.UtcNow;
@@ -163,9 +164,10 @@ namespace ThermalView
             Button folder = Add("Open folder", 6, 0, 1, 34, OpenFolder);
             Button more = null;
             more = Add("More\u2026", 6, 1, 1, 34, () => MoreMenu().Show(more, new Point(0, 0), ToolStripDropDownDirection.AboveLeft));
-            driverButton = Add("Set up camera driver", 7, 0, 2, 40, DriverHelp);
+            webcamButton = Add("Use as webcam", 7, 0, 2, 34, ToggleWebcam);
+            driverButton = Add("Set up camera driver", 8, 0, 2, 40, DriverHelp);
             driverButton.BackColor = Accent; driverButton.ForeColor = Color.Black; driverButton.Visible = false;
-            for (int i = 0; i < 8; i++) side.RowStyles.Add(i == 1 ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.AutoSize));
+            for (int i = 0; i < 9; i++) side.RowStyles.Add(i == 1 ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.AutoSize));
 
             status.Dock = DockStyle.Top; status.Height = 30; status.TextAlign = ContentAlignment.MiddleLeft; status.Padding = new Padding(8, 0, 0, 0);
             status.ForeColor = Color.FromArgb(208, 208, 216);
@@ -225,6 +227,7 @@ namespace ThermalView
             autoButton.ForeColor = auto && detailOn ? Accent : Color.White;
             autoButton.Enabled = slider.Enabled = detailOn;
             osd.Text = view.Osd ? "Turn off OSD" : "Turn on OSD"; osd.ForeColor = view.Osd ? Color.White : Accent;
+            webcamButton.Text = webcam == null ? "Use as webcam" : "Stop webcam"; webcamButton.ForeColor = webcam == null ? Color.White : Accent;
             video.Text = recording == null ? "Video" : "Stop";
         }
         void Say(string s) { message.Text = s; message.Visible = true; messageTimer.Stop(); messageTimer.Start(); }
@@ -238,7 +241,7 @@ namespace ThermalView
             {
                 driverButton.Visible = s == CameraState.NeedsDriver;
                 if (s == CameraState.Streaming) { StopDemo(); return; }
-                if (!demoOn) status.Text = text;
+                if (!demoOn) { status.Text = text; if (webcam != null) webcam.ShowText(text); } // not a stale picture
             });
         }
         public void StartDemo()
@@ -303,6 +306,7 @@ namespace ThermalView
                 Interlocked.Exchange(ref pending, 0);
                 lock (gate) if (temps != null) view.Display(renderer, temps, w, h, Palettes.Table(paletteIndex));
                 RecordFrame();
+                if (webcam != null && view.HasPicture) webcam.Show(view);
                 if (!live) return;
                 UsbCamera c = camera;
                 status.Text = (recording != null ? "\u25CF Recording " + recording.Elapsed.ToString("m\\:ss") : (demoOn ? "Demo   " : "Live   ") + fps)
@@ -460,6 +464,26 @@ namespace ThermalView
             catch (Exception e) { if (!FileProblem(e)) throw; Say("The video could not be finished: " + e.Message); }
             Labels();
         }
+        void ToggleWebcam()
+        {
+            if (webcam != null) { webcam.Dispose(); webcam = null; Labels(); Say("Webcam stopped"); return; }
+            if (!Webcam.Installed)
+            {
+                Label l = new Label { AutoSize = true, MaximumSize = new Size(480, 0), Text = "This uses the virtual camera that comes with OBS Studio, a free program. Install OBS once, then press \"Use as webcam\" again. OBS does not need to be open." };
+                using (Form d = Dialog("Use as webcam", l, "Open OBS website", () =>
+                {
+                    try { Process.Start("https://obsproject.com/"); } catch (System.ComponentModel.Win32Exception) { }
+                    return true;
+                })) d.ShowDialog(this);
+                return;
+            }
+            try { webcam = new Webcam(); }
+            catch (IOException) { Say("The virtual camera is busy. Stop it in OBS, or close the program that was using it, and try again"); return; }
+            catch (UnauthorizedAccessException e) { Say("Could not start the webcam: " + e.Message); return; }
+            if (view.HasPicture) webcam.Show(view); else webcam.ShowText(status.Text);
+            Labels();
+            Say("Webcam on. Choose \"OBS Virtual Camera\" in the other program");
+        }
         void OpenFolder()
         {
             string p = Folder(Environment.SpecialFolder.MyPictures), v = Folder(Environment.SpecialFolder.MyVideos);
@@ -578,6 +602,7 @@ namespace ThermalView
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             StopVideo(null); StopDemo();
+            if (webcam != null) { webcam.Dispose(); webcam = null; }
             if (camera != null) camera.Dispose();
             settings.Save();
             base.OnFormClosing(e);

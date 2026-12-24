@@ -48,6 +48,18 @@ namespace ThermalView
 
         public Size PhotoSize { get { return Side ? new Size(1080, 1440 + (Osd ? 110 : 0)) : new Size(1440, 1080 + (Osd ? 110 : 0)); } }
         public Size VideoSize { get { return Side ? new Size(960, Osd ? 1376 : 1280) : new Size(1280, Osd ? 1072 : 960); } }
+        /// <summary>Copies what is shown now, so that the copy can draw snapshots on another thread.</summary>
+        public void CopyTo(ThermalPicture o)
+        {
+            using (Graphics g = Graphics.FromImage(o.bitmap))
+            {
+                g.CompositingMode = CompositingMode.SourceCopy; g.InterpolationMode = InterpolationMode.NearestNeighbor;
+                g.DrawImage(bitmap, new Rectangle(0, 0, Renderer.W, Renderer.H), 0, 0, Renderer.W, Renderer.H, GraphicsUnit.Pixel);
+            }
+            o.temps = temps; o.tw = tw; o.th = th; o.hot = hot; o.cold = cold; o.lo = lo; o.hi = hi; o.palette = palette;
+            o.Turn = Turn; o.Fahrenheit = Fahrenheit; o.ShowExtremes = ShowExtremes; o.Osd = Osd;
+            o.spots.Clear(); o.spots.AddRange(spots);
+        }
         public Bitmap Snapshot(Size s)
         {
             Bitmap b = new Bitmap(s.Width, s.Height, PixelFormat.Format24bppRgb);
