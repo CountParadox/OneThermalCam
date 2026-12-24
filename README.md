@@ -1,6 +1,6 @@
 # OneThermalCam (Thermal View)
 
-A small, fast Android app for the FLIR One Pro thermal camera (USB-C). It is written in plain Java with no native
+A small, fast Android app for the FLIR One Pro thermal camera (USB-C), with a [Windows version](#windows) too. The Android app is written in plain Java with no native
 libraries, so it runs on 64-bit-only phones where older third-party FLIR One apps no longer start.
 
 ![The 14 palettes, shown on a computer-generated test scene](docs/palettes.png)
@@ -23,9 +23,31 @@ libraries, so it runs on 64-bit-only phones where older third-party FLIR One app
 Download the APK from [Releases](https://github.com/CountParadox/OneThermalCam/releases) and open it on your phone.
 Android will ask you to allow installs from that source. Needs Android 10 or later and USB host support.
 
+## Windows
+
+`windows/` holds a Windows version with the same palettes, spots, range lock, detail mode, photos and videos. It is one
+small program with nothing to install: download `ThermalView.exe` from
+[Releases](https://github.com/CountParadox/OneThermalCam/releases). It is not signed, so Windows may warn you the first time. The camera also needs a different USB driver, set once with [Zadig](https://zadig.akeo.ie/):
+
+![The Windows version showing a live picture of a ceiling](docs/windows.png)
+
+*Live from a FLIR One Pro pointed at a ceiling.*
+
+1. Plug the camera in and press its power button.
+2. In Zadig, tick **Options > List All Devices** and untick **Options > Ignore Hubs or Composite Parents**.
+3. Choose **FLIR ONE Camera** or **FLIR ONE Camera (Composite Parent)**. The USB ID must read `09CB` `1996`. Do not change
+   any other device: it would stop working.
+4. Choose **libusbK** as the new driver and click **Replace Driver**. WinUSB does not work, because it never passes on the
+   request that starts the camera.
+5. Unplug the camera, plug it back in, press its power button and open `ThermalView.exe`.
+
+A camera that is switched off still shows up in Windows but sends no picture.
+
+To build it, run `windows\build.cmd`. It uses the C# compiler that comes with Windows and writes `windows\out\ThermalView.exe`.
+
 ## Compatibility
 
-Confirmed working with a USB-C FLIR One Pro on Android 17. The camera is found by USB ID `09CB:1996`. The decoder also
+Confirmed working with a USB-C FLIR One Pro on Android 17 and Windows 11. The camera is found by USB ID `09CB:1996`. The decoder also
 has a layout for 80x60 sensors, but that has only been tested with made-up data. Other models are untested.
 
 If there is no picture, open **More > Camera information**, tap **Copy**, and include it in an issue. It contains your

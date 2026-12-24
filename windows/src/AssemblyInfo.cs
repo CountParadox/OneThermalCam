@@ -1,0 +1,5 @@
+using System.Reflection;
+[assembly: AssemblyTitle("Thermal View")]
+[assembly: AssemblyProduct("Thermal View")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
