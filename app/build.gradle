@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.thermalview.app'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+    defaultConfig {
+        applicationId 'com.thermalview.app'
+        minSdk 29
+        targetSdk 35
+        versionCode 6
+        versionName '1.5'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildTypes {
+        // Personal sideload build: signed with this PC's Android debug key (~/.android/debug.keystore).
+        release { minifyEnabled false; signingConfig signingConfigs.debug }
+    }
+}
